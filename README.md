@@ -36,7 +36,7 @@ provider "hiddenprimary" {
 
 | Argument | Type | Required | Description |
 |----------|------|----------|-------------|
-| `api_url` | string | Yes | Base URL of the hiddenprimary.ch API. Defaults to `https://api.hiddenprimary.ch/v1`. |
+| `api_url` | string | No | Base URL of the hiddenprimary.ch API. Defaults to `https://api.hiddenprimary.ch/v1`. Can also be set via the `HIDDENPRIMARY_API_URL` environment variable. |
 | `api_key` | string | Yes | API key for authentication (sensitive). |
 
 ### Environment Variables
