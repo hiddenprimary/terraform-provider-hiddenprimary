@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -23,7 +24,6 @@ func TestResourceZoneSchema(t *testing.T) {
 		{"primary_ips", true, false, false, schema.TypeList},
 		{"status", false, true, false, schema.TypeString},
 		{"serial", false, true, false, schema.TypeInt},
-		{"dnssec_mode", false, true, false, schema.TypeString},
 		{"transfer_method", false, true, false, schema.TypeString},
 	}
 
@@ -86,7 +86,6 @@ func TestResourceZone_Create(t *testing.T) {
 				Name:           "newzone.ch",
 				Status:         "pending",
 				Serial:         &serial,
-				DNSSECMode:     "off",
 				TransferMethod: "axfr",
 				PrimaryIPs:     []string{"10.0.0.1"},
 			})
@@ -100,7 +99,6 @@ func TestResourceZone_Create(t *testing.T) {
 				Name:           "newzone.ch",
 				Status:         "pending",
 				Serial:         &serial,
-				DNSSECMode:     "off",
 				TransferMethod: "axfr",
 				PrimaryIPs:     []string{"10.0.0.1"},
 			})
@@ -119,7 +117,7 @@ func TestResourceZone_Create(t *testing.T) {
 		"primary_ips": []interface{}{"10.0.0.1"},
 	})
 
-	diags := resourceZoneCreate(nil, d, client)
+	diags := resourceZoneCreate(context.Background(), d, client)
 	if diags.HasError() {
 		t.Fatalf("unexpected error: %v", diags)
 	}
@@ -134,9 +132,6 @@ func TestResourceZone_Create(t *testing.T) {
 	}
 	if d.Get("status").(string) != "pending" {
 		t.Errorf("expected status %q, got %q", "pending", d.Get("status"))
-	}
-	if d.Get("dnssec_mode").(string) != "off" {
-		t.Errorf("expected dnssec_mode %q, got %q", "off", d.Get("dnssec_mode"))
 	}
 	if d.Get("transfer_method").(string) != "axfr" {
 		t.Errorf("expected transfer_method %q, got %q", "axfr", d.Get("transfer_method"))
@@ -158,7 +153,6 @@ func TestResourceZone_Read(t *testing.T) {
 			Name:           "read.ch",
 			Status:         "active",
 			Serial:         &serial,
-			DNSSECMode:     "managed",
 			TransferMethod: "ixfr",
 			PrimaryIPs:     []string{"192.0.2.1", "192.0.2.2"},
 		})
@@ -172,7 +166,7 @@ func TestResourceZone_Read(t *testing.T) {
 	})
 	d.SetId("42")
 
-	diags := resourceZoneRead(nil, d, client)
+	diags := resourceZoneRead(context.Background(), d, client)
 	if diags.HasError() {
 		t.Fatalf("unexpected error: %v", diags)
 	}
@@ -181,9 +175,6 @@ func TestResourceZone_Read(t *testing.T) {
 	}
 	if d.Get("status").(string) != "active" {
 		t.Errorf("expected status %q, got %q", "active", d.Get("status"))
-	}
-	if d.Get("dnssec_mode").(string) != "managed" {
-		t.Errorf("expected dnssec_mode %q, got %q", "managed", d.Get("dnssec_mode"))
 	}
 	if d.Get("transfer_method").(string) != "ixfr" {
 		t.Errorf("expected transfer_method %q, got %q", "ixfr", d.Get("transfer_method"))
@@ -211,7 +202,6 @@ func TestResourceZone_Update(t *testing.T) {
 				Name:           "update.ch",
 				Status:         "active",
 				Serial:         &serial,
-				DNSSECMode:     "off",
 				TransferMethod: "axfr",
 				PrimaryIPs:     []string{"10.0.0.1", "10.0.0.2"},
 			})
@@ -229,7 +219,7 @@ func TestResourceZone_Update(t *testing.T) {
 	})
 	d.SetId("10")
 
-	diags := resourceZoneUpdate(nil, d, client)
+	diags := resourceZoneUpdate(context.Background(), d, client)
 	if diags.HasError() {
 		t.Fatalf("unexpected error: %v", diags)
 	}
@@ -256,7 +246,7 @@ func TestResourceZone_Delete(t *testing.T) {
 	})
 	d.SetId("7")
 
-	diags := resourceZoneDelete(nil, d, client)
+	diags := resourceZoneDelete(context.Background(), d, client)
 	if diags.HasError() {
 		t.Fatalf("unexpected error: %v", diags)
 	}
@@ -282,7 +272,7 @@ func TestResourceZone_Read_NotFound(t *testing.T) {
 	})
 	d.SetId("999")
 
-	diags := resourceZoneRead(nil, d, client)
+	diags := resourceZoneRead(context.Background(), d, client)
 	if diags.HasError() {
 		t.Fatalf("unexpected error: %v", diags)
 	}
@@ -305,7 +295,7 @@ func TestResourceZone_Create_Error(t *testing.T) {
 		"primary_ips": []interface{}{"10.0.0.1"},
 	})
 
-	diags := resourceZoneCreate(nil, d, client)
+	diags := resourceZoneCreate(context.Background(), d, client)
 	if !diags.HasError() {
 		t.Fatal("expected error for 500 response, got nil")
 	}

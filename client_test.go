@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -48,7 +49,7 @@ func TestAuthorizationHeaderSent(t *testing.T) {
 	defer server.Close()
 
 	client := NewClient(server.URL, "test-secret-key")
-	_, _ = client.ListZones()
+	_, _ = client.ListZones(context.Background())
 }
 
 func TestCreateZone(t *testing.T) {
@@ -73,14 +74,13 @@ func TestCreateZone(t *testing.T) {
 			ID:             1,
 			Name:           "example.com",
 			Status:         "pending",
-			DNSSECMode:     "off",
 			TransferMethod: "axfr",
-			PrimaryIPs:     []string{"1.2.3.4"},
+			Primaries:      []zonePrimary{{IP: "1.2.3.4"}},
 		})
 	})
 	defer server.Close()
 
-	zone, err := client.CreateZone("example.com", []string{"1.2.3.4"})
+	zone, err := client.CreateZone(context.Background(), "example.com", []string{"1.2.3.4"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -105,7 +105,7 @@ func TestCreateZone_HTTPError(t *testing.T) {
 	})
 	defer server.Close()
 
-	_, err := client.CreateZone("bad!", []string{"1.2.3.4"})
+	_, err := client.CreateZone(context.Background(), "bad!", []string{"1.2.3.4"})
 	if err == nil {
 		t.Fatal("expected error, got nil")
 	}
@@ -118,7 +118,7 @@ func TestCreateZone_InvalidJSON(t *testing.T) {
 	})
 	defer server.Close()
 
-	_, err := client.CreateZone("example.com", []string{"1.2.3.4"})
+	_, err := client.CreateZone(context.Background(), "example.com", []string{"1.2.3.4"})
 	if err == nil {
 		t.Fatal("expected error for invalid JSON response, got nil")
 	}
@@ -140,14 +140,13 @@ func TestGetZone(t *testing.T) {
 			Name:           "test.ch",
 			Status:         "active",
 			Serial:         &serial,
-			DNSSECMode:     "managed",
 			TransferMethod: "axfr",
-			PrimaryIPs:     []string{"10.0.0.1", "10.0.0.2"},
+			Primaries:      []zonePrimary{{IP: "10.0.0.1"}, {IP: "10.0.0.2"}},
 		})
 	})
 	defer server.Close()
 
-	zone, err := client.GetZone(42)
+	zone, err := client.GetZone(context.Background(), 42)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -172,7 +171,7 @@ func TestGetZone_NotFound(t *testing.T) {
 	})
 	defer server.Close()
 
-	_, err := client.GetZone(999)
+	_, err := client.GetZone(context.Background(), 999)
 	if err == nil {
 		t.Fatal("expected error for 404, got nil")
 	}
@@ -185,7 +184,7 @@ func TestGetZone_InvalidJSON(t *testing.T) {
 	})
 	defer server.Close()
 
-	_, err := client.GetZone(1)
+	_, err := client.GetZone(context.Background(), 1)
 	if err == nil {
 		t.Fatal("expected error for invalid JSON, got nil")
 	}
@@ -213,7 +212,7 @@ func TestListZones(t *testing.T) {
 	})
 	defer server.Close()
 
-	zones, err := client.ListZones()
+	zones, err := client.ListZones(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -235,7 +234,7 @@ func TestListZones_Empty(t *testing.T) {
 	})
 	defer server.Close()
 
-	zones, err := client.ListZones()
+	zones, err := client.ListZones(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -251,7 +250,7 @@ func TestListZones_InvalidJSON(t *testing.T) {
 	})
 	defer server.Close()
 
-	_, err := client.ListZones()
+	_, err := client.ListZones(context.Background())
 	if err == nil {
 		t.Fatal("expected error for invalid JSON, got nil")
 	}
@@ -283,7 +282,7 @@ func TestUpdateZone(t *testing.T) {
 	})
 	defer server.Close()
 
-	err := client.UpdateZone(10, []string{"10.0.0.1", "10.0.0.2"})
+	err := client.UpdateZone(context.Background(), 10, []string{"10.0.0.1", "10.0.0.2"})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -296,7 +295,7 @@ func TestUpdateZone_ServerError(t *testing.T) {
 	})
 	defer server.Close()
 
-	err := client.UpdateZone(10, []string{"10.0.0.1"})
+	err := client.UpdateZone(context.Background(), 10, []string{"10.0.0.1"})
 	if err == nil {
 		t.Fatal("expected error for 500, got nil")
 	}
@@ -314,7 +313,7 @@ func TestDeleteZone(t *testing.T) {
 	})
 	defer server.Close()
 
-	err := client.DeleteZone(5)
+	err := client.DeleteZone(context.Background(), 5)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -327,7 +326,7 @@ func TestDeleteZone_NotFound(t *testing.T) {
 	})
 	defer server.Close()
 
-	err := client.DeleteZone(999)
+	err := client.DeleteZone(context.Background(), 999)
 	if err == nil {
 		t.Fatal("expected error for 404, got nil")
 	}
@@ -355,7 +354,7 @@ func TestListPlans(t *testing.T) {
 	})
 	defer server.Close()
 
-	plans, err := client.ListPlans()
+	plans, err := client.ListPlans(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -377,7 +376,7 @@ func TestListPlans_HTTPError(t *testing.T) {
 	})
 	defer server.Close()
 
-	_, err := client.ListPlans()
+	_, err := client.ListPlans(context.Background())
 	if err == nil {
 		t.Fatal("expected error for 403, got nil")
 	}
@@ -390,7 +389,7 @@ func TestListPlans_InvalidJSON(t *testing.T) {
 	})
 	defer server.Close()
 
-	_, err := client.ListPlans()
+	_, err := client.ListPlans(context.Background())
 	if err == nil {
 		t.Fatal("expected error for invalid JSON, got nil")
 	}
@@ -409,7 +408,7 @@ func TestTriggerTransfer(t *testing.T) {
 	})
 	defer server.Close()
 
-	err := client.TriggerTransfer(7)
+	err := client.TriggerTransfer(context.Background(), 7)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -422,7 +421,7 @@ func TestTriggerTransfer_Error(t *testing.T) {
 	})
 	defer server.Close()
 
-	err := client.TriggerTransfer(7)
+	err := client.TriggerTransfer(context.Background(), 7)
 	if err == nil {
 		t.Fatal("expected error for 409, got nil")
 	}
@@ -435,7 +434,7 @@ func TestDoRequest_ConnectionError(t *testing.T) {
 	server.Close()
 
 	client := NewClient(serverURL, "key")
-	_, err := client.ListZones()
+	_, err := client.ListZones(context.Background())
 	if err == nil {
 		t.Fatal("expected error for closed server, got nil")
 	}

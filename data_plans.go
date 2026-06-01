@@ -49,7 +49,7 @@ func dataSourcePlans() *schema.Resource {
 func dataSourcePlansRead(ctx context.Context, d *schema.ResourceData, meta interface{}) diag.Diagnostics {
 	client := meta.(*Client)
 
-	plans, err := client.ListPlans()
+	plans, err := client.ListPlans(ctx)
 	if err != nil {
 		return diag.FromErr(fmt.Errorf("error listing plans: %w", err))
 	}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -83,7 +84,7 @@ func TestDataSourcePlans_Read(t *testing.T) {
 	ds := dataSourcePlans()
 	d := schema.TestResourceDataRaw(t, ds.Schema, map[string]interface{}{})
 
-	diags := dataSourcePlansRead(nil, d, client)
+	diags := dataSourcePlansRead(context.Background(), d, client)
 	if diags.HasError() {
 		t.Fatalf("unexpected error: %v", diags)
 	}
@@ -130,7 +131,7 @@ func TestDataSourcePlans_ReadEmpty(t *testing.T) {
 	ds := dataSourcePlans()
 	d := schema.TestResourceDataRaw(t, ds.Schema, map[string]interface{}{})
 
-	diags := dataSourcePlansRead(nil, d, client)
+	diags := dataSourcePlansRead(context.Background(), d, client)
 	if diags.HasError() {
 		t.Fatalf("unexpected error: %v", diags)
 	}
@@ -157,7 +158,7 @@ func TestDataSourcePlans_ReadAPIError(t *testing.T) {
 	ds := dataSourcePlans()
 	d := schema.TestResourceDataRaw(t, ds.Schema, map[string]interface{}{})
 
-	diags := dataSourcePlansRead(nil, d, client)
+	diags := dataSourcePlansRead(context.Background(), d, client)
 	if !diags.HasError() {
 		t.Fatal("expected error on API failure, got nil")
 	}

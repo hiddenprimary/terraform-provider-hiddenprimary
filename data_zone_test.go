@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -21,7 +22,6 @@ func TestDataSourceZone_Schema(t *testing.T) {
 		{"name", schema.TypeString, true, false},
 		{"status", schema.TypeString, false, true},
 		{"serial", schema.TypeInt, false, true},
-		{"dnssec_mode", schema.TypeString, false, true},
 		{"transfer_method", schema.TypeString, false, true},
 	}
 
@@ -59,7 +59,6 @@ func TestDataSourceZone_ReadFound(t *testing.T) {
 					Name:           "other.ch",
 					Status:         "active",
 					Serial:         &serial,
-					DNSSECMode:     "off",
 					TransferMethod: "axfr",
 				},
 				{
@@ -67,7 +66,6 @@ func TestDataSourceZone_ReadFound(t *testing.T) {
 					Name:           "target.ch",
 					Status:         "active",
 					Serial:         &serial,
-					DNSSECMode:     "managed",
 					TransferMethod: "ixfr",
 				},
 			},
@@ -84,7 +82,7 @@ func TestDataSourceZone_ReadFound(t *testing.T) {
 		"name": "target.ch",
 	})
 
-	diags := dataSourceZoneRead(nil, d, client)
+	diags := dataSourceZoneRead(context.Background(), d, client)
 	if diags.HasError() {
 		t.Fatalf("unexpected error: %v", diags)
 	}
@@ -94,9 +92,6 @@ func TestDataSourceZone_ReadFound(t *testing.T) {
 	}
 	if d.Get("status").(string) != "active" {
 		t.Errorf("expected status %q, got %q", "active", d.Get("status"))
-	}
-	if d.Get("dnssec_mode").(string) != "managed" {
-		t.Errorf("expected dnssec_mode %q, got %q", "managed", d.Get("dnssec_mode"))
 	}
 	if d.Get("transfer_method").(string) != "ixfr" {
 		t.Errorf("expected transfer_method %q, got %q", "ixfr", d.Get("transfer_method"))
@@ -120,7 +115,7 @@ func TestDataSourceZone_ReadNotFound(t *testing.T) {
 		"name": "missing.ch",
 	})
 
-	diags := dataSourceZoneRead(nil, d, client)
+	diags := dataSourceZoneRead(context.Background(), d, client)
 	if !diags.HasError() {
 		t.Fatal("expected error when zone not found, got nil")
 	}
@@ -140,7 +135,7 @@ func TestDataSourceZone_ReadAPIError(t *testing.T) {
 		"name": "test.ch",
 	})
 
-	diags := dataSourceZoneRead(nil, d, client)
+	diags := dataSourceZoneRead(context.Background(), d, client)
 	if !diags.HasError() {
 		t.Fatal("expected error on API failure, got nil")
 	}
@@ -157,7 +152,6 @@ func TestDataSourceZone_ReadNilSerial(t *testing.T) {
 					Name:           "nullserial.ch",
 					Status:         "pending",
 					Serial:         nil,
-					DNSSECMode:     "off",
 					TransferMethod: "axfr",
 				},
 			},
@@ -174,7 +168,7 @@ func TestDataSourceZone_ReadNilSerial(t *testing.T) {
 		"name": "nullserial.ch",
 	})
 
-	diags := dataSourceZoneRead(nil, d, client)
+	diags := dataSourceZoneRead(context.Background(), d, client)
 	if diags.HasError() {
 		t.Fatalf("unexpected error: %v", diags)
 	}

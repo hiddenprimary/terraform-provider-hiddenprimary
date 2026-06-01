@@ -28,11 +28,6 @@ func dataSourceZone() *schema.Resource {
 				Computed:    true,
 				Description: "The SOA serial number of the zone.",
 			},
-			"dnssec_mode": {
-				Type:        schema.TypeString,
-				Computed:    true,
-				Description: "The DNSSEC mode of the zone.",
-			},
 			"transfer_method": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -47,7 +42,7 @@ func dataSourceZoneRead(ctx context.Context, d *schema.ResourceData, meta interf
 
 	name := d.Get("name").(string)
 
-	zones, err := client.ListZones()
+	zones, err := client.ListZones(ctx)
 	if err != nil {
 		return diag.FromErr(fmt.Errorf("error listing zones: %w", err))
 	}
@@ -57,7 +52,6 @@ func dataSourceZoneRead(ctx context.Context, d *schema.ResourceData, meta interf
 			d.SetId(strconv.FormatInt(zone.ID, 10))
 			d.Set("name", zone.Name)
 			d.Set("status", zone.Status)
-			d.Set("dnssec_mode", zone.DNSSECMode)
 			d.Set("transfer_method", zone.TransferMethod)
 
 			if zone.Serial != nil {

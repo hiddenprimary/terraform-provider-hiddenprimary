@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 
@@ -40,11 +41,6 @@ func resourceZone() *schema.Resource {
 				Computed:    true,
 				Description: "The SOA serial number of the zone.",
 			},
-			"dnssec_mode": {
-				Type:        schema.TypeString,
-				Computed:    true,
-				Description: "The DNSSEC mode of the zone.",
-			},
 			"transfer_method": {
 				Type:        schema.TypeString,
 				Computed:    true,
@@ -67,7 +63,7 @@ func resourceZoneCreate(ctx context.Context, d *schema.ResourceData, meta interf
 		primaryIPs[i] = v.(string)
 	}
 
-	zone, err := client.CreateZone(name, primaryIPs)
+	zone, err := client.CreateZone(ctx, name, primaryIPs)
 	if err != nil {
 		return diag.FromErr(fmt.Errorf("error creating zone %q: %w", name, err))
 	}
@@ -85,16 +81,20 @@ func resourceZoneRead(ctx context.Context, d *schema.ResourceData, meta interfac
 		return diag.FromErr(fmt.Errorf("invalid zone ID %q: %w", d.Id(), err))
 	}
 
-	zone, err := client.GetZone(id)
+	zone, err := client.GetZone(ctx, id)
 	if err != nil {
-		// If the zone is not found, remove it from state
-		d.SetId("")
-		return nil
+		// Only a genuine 404 means the zone was deleted — remove it from state.
+		// A transient/auth error must surface, not silently drop the resource
+		// (which would make the next apply try to recreate it) — TF-1.
+		if errors.Is(err, ErrNotFound) {
+			d.SetId("")
+			return nil
+		}
+		return diag.FromErr(fmt.Errorf("error reading zone %d: %w", id, err))
 	}
 
 	d.Set("name", zone.Name)
 	d.Set("status", zone.Status)
-	d.Set("dnssec_mode", zone.DNSSECMode)
 	d.Set("transfer_method", zone.TransferMethod)
 
 	if zone.Serial != nil {
@@ -103,9 +103,8 @@ func resourceZoneRead(ctx context.Context, d *schema.ResourceData, meta interfac
 		d.Set("serial", 0)
 	}
 
-	if zone.PrimaryIPs != nil {
-		d.Set("primary_ips", zone.PrimaryIPs)
-	}
+	// Always set primary_ips (even empty) so out-of-band drift is detected — TF-2.
+	d.Set("primary_ips", zone.PrimaryIPs)
 
 	return nil
 }
@@ -125,7 +124,7 @@ func resourceZoneUpdate(ctx context.Context, d *schema.ResourceData, meta interf
 			primaryIPs[i] = v.(string)
 		}
 
-		if err := client.UpdateZone(id, primaryIPs); err != nil {
+		if err := client.UpdateZone(ctx, id, primaryIPs); err != nil {
 			return diag.FromErr(fmt.Errorf("error updating zone %d: %w", id, err))
 		}
 	}
@@ -141,7 +140,7 @@ func resourceZoneDelete(ctx context.Context, d *schema.ResourceData, meta interf
 		return diag.FromErr(fmt.Errorf("invalid zone ID %q: %w", d.Id(), err))
 	}
 
-	if err := client.DeleteZone(id); err != nil {
+	if err := client.DeleteZone(ctx, id); err != nil {
 		return diag.FromErr(fmt.Errorf("error deleting zone %d: %w", id, err))
 	}
 
