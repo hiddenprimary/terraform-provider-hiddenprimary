@@ -27,7 +27,7 @@ provider_installation {
 
 ```hcl
 provider "hiddenprimary" {
-  api_url = "https://api.hiddenprimary.ch/v1"
+  api_url = "https://hiddenprimary.ch/v1"
   api_key = var.hiddenprimary_api_key
 }
 ```
@@ -36,7 +36,7 @@ provider "hiddenprimary" {
 
 | Argument | Type | Required | Description |
 |----------|------|----------|-------------|
-| `api_url` | string | No | Base URL of the hiddenprimary.ch API. Defaults to `https://api.hiddenprimary.ch/v1`. Can also be set via the `HIDDENPRIMARY_API_URL` environment variable. |
+| `api_url` | string | No | Base URL of the hiddenprimary.ch API. Defaults to `https://hiddenprimary.ch/v1`. Can also be set via the `HIDDENPRIMARY_API_URL` environment variable. |
 | `api_key` | string | Yes | API key for authentication (sensitive). |
 
 ### Environment Variables
@@ -49,7 +49,7 @@ Both arguments can be set via environment variables instead of specifying them i
 | `HIDDENPRIMARY_API_KEY` | `api_key` |
 
 ```bash
-export HIDDENPRIMARY_API_URL="https://api.hiddenprimary.ch/v1"
+export HIDDENPRIMARY_API_URL="https://hiddenprimary.ch/v1"
 export HIDDENPRIMARY_API_KEY="hp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 ```
 
