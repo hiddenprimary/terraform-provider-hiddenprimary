@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -16,14 +18,17 @@ func TestProvider_InternalValidation(t *testing.T) {
 func TestProvider_SchemaFields(t *testing.T) {
 	p := Provider()
 
+	// Neither is Required: both carry an EnvDefaultFunc, and a Required argument
+	// must be present in the configuration, which would defeat setting them from
+	// the environment. providerConfigure enforces the key instead.
 	tests := []struct {
 		field     string
 		typ       schema.ValueType
 		required  bool
 		sensitive bool
 	}{
-		{"api_url", schema.TypeString, true, false},
-		{"api_key", schema.TypeString, true, true},
+		{"api_url", schema.TypeString, false, false},
+		{"api_key", schema.TypeString, false, true},
 	}
 
 	for _, tc := range tests {
@@ -45,11 +50,43 @@ func TestProvider_SchemaFields(t *testing.T) {
 	}
 }
 
-func TestProvider_ApiUrlHasDefault(t *testing.T) {
+// The default pointed at https://api.hiddenprimary.ch/v1 — a host that does not
+// exist. Anyone who left api_url unset got a DNS failure, and the guide and the
+// README each named a third address. The API is served from the apex.
+func TestProvider_ApiUrlDefaultsToTheHostThatServesTheAPI(t *testing.T) {
 	p := Provider()
 	s := p.Schema["api_url"]
 	if s.DefaultFunc == nil {
 		t.Fatal("expected api_url to have a DefaultFunc")
+	}
+	v, err := s.DefaultFunc()
+	if err != nil {
+		t.Fatalf("DefaultFunc: %v", err)
+	}
+	if v != "https://hiddenprimary.ch/v1" {
+		t.Errorf("api_url default = %v, want https://hiddenprimary.ch/v1", v)
+	}
+}
+
+// Without a key every call would 401 with nothing explaining why. The env var
+// alone must be enough, so the check cannot live in the schema.
+func TestProviderConfigureRejectsAMissingAPIKey(t *testing.T) {
+	t.Setenv("HIDDENPRIMARY_API_KEY", "")
+
+	p := Provider()
+	d := schema.TestResourceDataRaw(t, p.Schema, map[string]interface{}{
+		"api_url": "https://hiddenprimary.ch/v1",
+	})
+
+	meta, diags := providerConfigure(context.Background(), d)
+	if !diags.HasError() {
+		t.Fatal("configuring without an API key succeeded")
+	}
+	if meta != nil {
+		t.Errorf("a client was returned anyway: %#v", meta)
+	}
+	if !strings.Contains(diags[0].Detail, "HIDDENPRIMARY_API_KEY") {
+		t.Errorf("the error does not say how to fix it: %q", diags[0].Detail)
 	}
 }
 

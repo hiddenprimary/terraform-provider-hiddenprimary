@@ -1,4 +1,4 @@
-module hiddenprimary.ch/terraform-provider
+module github.com/hiddenprimary/terraform-provider-hiddenprimary
 
 go 1.26.1
 

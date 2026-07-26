@@ -1,0 +1,52 @@
+# Builds and publishes a provider release when a vX.Y.Z tag is pushed.
+#
+# This file only runs in the PUBLIC provider repository, where it sits at the
+# repository root. In the monorepo it lives under terraform-provider/ and GitHub
+# ignores it — Actions only reads .github/workflows at the root.
+#
+# Two secrets are required in the public repository:
+#   GPG_PRIVATE_KEY  ASCII-armoured private key (gpg --armor --export-secret-keys)
+#   PASSPHRASE       that key's passphrase
+# The matching public key must be registered with the Terraform Registry, or the
+# release uploads fine and the registry silently refuses the version.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  goreleaser:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # GoReleaser needs the tag history to derive the version.
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: 'go.mod'
+          cache: true
+
+      - name: Import GPG key
+        id: import_gpg
+        uses: crazy-max/ghaction-import-gpg@v6
+        with:
+          gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
+          passphrase: ${{ secrets.PASSPHRASE }}
+
+      - name: Run GoReleaser
+        uses: goreleaser/goreleaser-action@v6
+        with:
+          version: '~> v2'
+          args: release --clean
+        env:
+          GPG_FINGERPRINT: ${{ steps.import_gpg.outputs.fingerprint }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

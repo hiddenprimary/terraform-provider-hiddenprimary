@@ -94,6 +94,9 @@ func (c *Client) doRequest(ctx context.Context, method, path string, body interf
 		req.Header.Set("Authorization", "Bearer "+c.APIKey)
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Accept", "application/json")
+		// Named so a support request can be answered from the access log: which
+		// provider release made the call.
+		req.Header.Set("User-Agent", "terraform-provider-hiddenprimary/"+version)
 
 		resp, err := c.HTTPClient.Do(req)
 		if err != nil {
