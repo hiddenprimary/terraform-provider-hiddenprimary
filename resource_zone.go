@@ -24,9 +24,11 @@ func resourceZone() *schema.Resource {
 				Description: "The domain name of the zone (e.g. example.com).",
 			},
 			"primary_ips": {
-				Type:        schema.TypeList,
-				Required:    true,
-				Description: "List of primary DNS server IP addresses.",
+				Type:     schema.TypeList,
+				Optional: true,
+				Description: "Primary DNS server IP addresses to transfer from. " +
+					"Omit for a zone whose content is uploaded, or whose primary sits on a " +
+					"changing address and is identified by an authenticated NOTIFY instead.",
 				Elem: &schema.Schema{
 					Type: schema.TypeString,
 				},

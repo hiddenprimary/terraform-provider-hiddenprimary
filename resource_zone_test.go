@@ -21,7 +21,7 @@ func TestResourceZoneSchema(t *testing.T) {
 		typ      schema.ValueType
 	}{
 		{"name", true, false, true, schema.TypeString},
-		{"primary_ips", true, false, false, schema.TypeList},
+		{"primary_ips", false, false, false, schema.TypeList},
 		{"status", false, true, false, schema.TypeString},
 		{"serial", false, true, false, schema.TypeInt},
 		{"transfer_method", false, true, false, schema.TypeString},
