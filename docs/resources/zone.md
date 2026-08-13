@@ -48,9 +48,10 @@ resource "hiddenprimary_zone" "homelab" {
 - `id` (String) Numeric zone ID.
 - `serial` (Number) SOA serial of the copy currently served.
 - `status` (String) `pending`, `active` or `error`.
-- `transfer_method` (String) `axfr` (we transfer from your nameserver) or `push`
-  (you upload the content). Whether a refresh runs as a full or incremental
-  transfer is negotiated per RFC 1995 and cannot be pinned per zone.
+- `transfer_method` (String) The stored transfer method, `axfr` or `ixfr`. Every
+  new zone is created as `axfr`, and uploading a zone file does not change it.
+  The value does not pick the wire protocol: whether a refresh runs as a full or
+  incremental transfer is negotiated per RFC 1995 and cannot be pinned per zone.
 
 ## Import
 

@@ -32,4 +32,5 @@ output "zone_status" {
 - `id` (String) Numeric zone ID.
 - `serial` (Number) SOA serial of the copy currently served.
 - `status` (String) `pending`, `active` or `error`.
-- `transfer_method` (String) `axfr` or `push`.
+- `transfer_method` (String) The stored transfer method, `axfr` or `ixfr`. Every
+  new zone is created as `axfr`, and uploading a zone file does not change it.
